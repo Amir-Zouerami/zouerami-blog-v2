@@ -2111,3 +2111,24 @@ a.tagp-link:hover, a.tagp-link:focus-visible { color: var(--acc); border-color: 
     right: auto;
   }
 }
+
+/* phones: a card is too small to write on its own cover, so the picture goes on top, clean, and the words under it */
+@media (max-width: 600px) {
+  .ptiles { grid-auto-rows: auto; }
+  .ptiles .ptile { grid-row: auto; padding: 0; justify-content: flex-start; gap: 0; }
+  .ptile::before { display: none; }
+  .ptile-bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 16 / 9; overflow: hidden; }
+  .ptile-bg img, .ptile-art, .ptile-art svg { position: absolute; inset: 0; }
+  .ptile-top { display: block; padding: 12px 16px 0; }
+  .ptile .card-tags, .card-img .card-tags { display: none; }
+  .cards-all .card-img, .card-s12 .card-img { aspect-ratio: 16 / 9; }
+  .ptile-meta { display: flex; justify-content: space-between; }
+  .ptile-bottom { padding: 8px 16px 18px; }
+  .tile:has(.viz img) { padding: 0 0 18px; justify-content: flex-start; gap: 8px; min-height: 0; }
+  .tile:has(.viz img)::after, .tile .viz:has(img)::after { display: none; }
+  .tile .viz:has(img) { position: relative; inset: auto; aspect-ratio: 16 / 9; overflow: hidden; }
+  .tile .viz:has(img) img { position: absolute; inset: 0; }
+  .tile:hover .viz:has(img) { transform: none; }
+  .tile:has(.viz img) > :not(.viz, .go) { padding-inline: 16px; }
+  .tile:has(.viz img) .top { padding-top: 6px; }
+}

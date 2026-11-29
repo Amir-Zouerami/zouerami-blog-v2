@@ -81,3 +81,23 @@ test('code boxes sit centred on the text column', async ({ page }) => {
     expect(Math.abs(left - right), `${width}px`).toBeLessThan(2);
   }
 });
+
+test('on a phone nothing is written over a cover picture', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  for (const url of ['/', '/blog', '/work', '/fa', '/fa/blog', '/fa/work']) {
+    await page.goto(url);
+    const over = await page.evaluate(() =>
+      [...document.querySelectorAll('.ptile, .card, .tile:has(.viz img)')].flatMap((card) => {
+        const pic = card.querySelector('.ptile-bg, .card-img, .viz')?.getBoundingClientRect();
+        if (!pic) return [];
+        return [...card.querySelectorAll('h3, p, .tagp, .mono, .lg')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.top < pic.bottom - 1 && r.bottom > pic.top + 1;
+          })
+          .map((el) => `${card.className}: ${el.textContent?.trim().slice(0, 30)}`);
+      }),
+    );
+    expect(over, url).toEqual([]);
+  }
+});
