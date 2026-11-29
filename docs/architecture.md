@@ -44,3 +44,19 @@ Posts and projects have one record plus one translation row per language (`en`, 
 - New page: add a loader in `lib/pages.ts`, a view in `views/`, two thin routes in `pages/` and `pages/fa/`, strings in `i18n/en.ts` + `fa.ts` (a unit test fails if keys diverge).
 - New API route: wrap with `authed()` / `adminOnly()`, validate with zod via `readBody`, log unexpected errors with `logError`.
 - New PocketBase collection: add a migration in `pocketbase/pb_migrations/` with explicit rules; add a rules test in `web/tests/integration/`.
+
+## Pictures
+
+JPEG, PNG and GIF uploads from the back office are converted to WebP once, in the admin proxy, before PocketBase stores
+them (`lib/upload.ts`, `lib/webp.ts`): full resolution, GIFs stay animated, SVGs are untouched, and the upload is kept
+as it is when WebP would not be smaller. A post cover also gets a 1200x630 JPEG (`og_image`) for link previews.
+Pages use WebP files directly and never ask PocketBase for thumbnails of them, because it would answer with PNG
+(`lib/img.ts`). Files added through the PocketBase dashboard are not converted.
+
+## Pictures
+
+JPEG, PNG and GIF uploads from the back office are converted to WebP once, in the admin proxy, before PocketBase stores
+them (`lib/upload.ts`, `lib/webp.ts`): full resolution, GIFs stay animated, SVGs are untouched, and the upload is kept
+as it is when WebP would not be smaller. A post cover also gets a 1200x630 JPEG (`og_image`) for link previews.
+Pages use WebP files directly and never ask PocketBase for thumbnails of them, because it would answer with PNG
+(`lib/img.ts`). Files added through the PocketBase dashboard are not converted.

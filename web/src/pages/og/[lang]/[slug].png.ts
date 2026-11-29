@@ -13,11 +13,11 @@ export const prerender = false;
  * The post's own cover as the social card: PocketBase crops it to 1200x630 (the Open Graph size) and re-encodes it,
  * so it stays small. Anything that goes wrong returns null and the generated card is used instead.
  */
-async function coverCard(cover: string): Promise<Response | null> {
+async function coverCard(cover: string, query: string): Promise<Response | null> {
   const at = cover.indexOf('/api/files/');
   if (at < 0) return null;
   try {
-    const res = await fetch(`${getConfig().pbUrl}${cover.slice(at)}?thumb=1200x630`, {
+    const res = await fetch(`${getConfig().pbUrl}${cover.slice(at)}${query}`, {
       signal: AbortSignal.timeout(8000),
     });
     const type = res.headers.get('content-type') ?? '';
@@ -58,7 +58,12 @@ export const GET: APIRoute = async ({ params }) => {
     const post = await getPost(slug, lang.data);
     if (!post)
       return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
-    const fromCover = post.cover ? await coverCard(post.cover) : null;
+    // the card saved at upload; covers uploaded without one are cropped by PocketBase
+    const fromCover = !post.cover
+      ? null
+      : post.ogImage
+        ? await coverCard(post.ogImage, '')
+        : await coverCard(post.cover, '?thumb=1200x630');
     if (fromCover) return fromCover;
     return png(
       renderOg({

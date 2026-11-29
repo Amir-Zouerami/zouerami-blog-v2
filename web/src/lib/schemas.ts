@@ -11,6 +11,8 @@ export const PostRecordSchema = z.object({
   id: z.string(),
   slug: SlugSchema,
   cover: z.string(),
+  /** JPEG social preview made from the cover at upload. */
+  og_image: z.string().default(''),
   date: z.string(),
   status: StatusSchema,
   tags: z.array(z.string()),
@@ -64,6 +66,8 @@ export type Post = PostSummary & {
   id: string;
   /** True when served through a draft preview token. */
   preview: boolean;
+  /** Social preview picture, when the back office saved one. */
+  ogImage?: string;
 };
 
 export const ProjectRecordSchema = z.object({

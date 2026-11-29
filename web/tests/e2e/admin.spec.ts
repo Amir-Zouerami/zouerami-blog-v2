@@ -209,7 +209,7 @@ test.describe('back office UI', () => {
     const html = await en.text();
     expect(html).toContain('E2E hello world');
     expect(html).toContain('<span>/01</span>First section');
-    expect(html).toMatch(/src="\/pb\/api\/files\/posts\/[a-z0-9]+\/pic_[a-z0-9]+\.png"/);
+    expect(html).toMatch(/src="\/pb\/api\/files\/posts\/[a-z0-9]+\/pic_[a-z0-9]+\.webp"/);
     const fa = await request.get(`/fa/blog/${slug}`);
     expect(fa.status()).toBe(200);
     expect(await fa.text()).toContain('سلام دنیا');

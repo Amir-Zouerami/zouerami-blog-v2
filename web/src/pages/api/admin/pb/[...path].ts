@@ -3,6 +3,7 @@ import { fail, ok } from '../../../../lib/api';
 import { adminOnly } from '../../../../lib/auth/guards';
 import { getConfig } from '../../../../lib/config';
 import { getLog } from '../../../../lib/log';
+import { convertUploads } from '../../../../lib/upload';
 
 export const prerender = false;
 
@@ -30,14 +31,21 @@ const proxy: APIRoute = adminOnly(async ({ request, params, url }, { user, token
   }
 
   const headers: Record<string, string> = { authorization: token };
+  const hasBody = !['GET', 'HEAD'].includes(request.method);
   const contentType = request.headers.get('content-type');
   if (contentType) headers['content-type'] = contentType;
-  const hasBody = !['GET', 'HEAD'].includes(request.method);
+  const pictures = /^api\/collections\/(posts|projects)\/records/.exec(path)?.[1];
   try {
+    let body: ArrayBuffer | FormData | undefined;
+    if (hasBody && pictures && contentType?.startsWith('multipart/form-data')) {
+      // pictures are converted to WebP here, once; fetch writes the new multipart boundary itself
+      body = await convertUploads(await request.formData(), pictures as 'posts' | 'projects');
+      delete headers['content-type'];
+    } else if (hasBody) body = await request.arrayBuffer();
     const res = await fetch(`${getConfig().pbUrl}/${path}${url.search}`, {
       method: request.method,
       headers,
-      body: hasBody ? await request.arrayBuffer() : undefined,
+      body,
       signal: AbortSignal.timeout(30_000),
     });
     const payload = res.status === 204 ? null : await res.json().catch(() => null);

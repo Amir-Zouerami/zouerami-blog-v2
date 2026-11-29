@@ -1,4 +1,5 @@
 ---
+import { thumb, thumbSet } from '../lib/img';
 import Comments from '../components/Comments';
 import PostActions from '../components/PostActions';
 import References from '../components/References.astro';
@@ -82,7 +83,7 @@ const jsonLd =
         <div><span class="mono muted">{tr.post.views}</span><p id="views">{fmt(post.views)}</p></div>
       </div>
     </header>
-    <div class="post-cover pad" aria-hidden="true"><div class="post-cover-frame">{post.cover ? <img src={`${post.cover}?thumb=1600x0`} srcset={`${post.cover}?thumb=960x0 960w, ${post.cover}?thumb=1600x0 1600w`} sizes="(min-width: 1360px) 1280px, 100vw" alt="" fetchpriority="high" decoding="async" /> : <Fragment set:html={cover(seedOf(post.slug))} />}</div></div>
+    <div class="post-cover pad" aria-hidden="true"><div class="post-cover-frame">{post.cover ? <img src={thumb(post.cover, 1600)} srcset={thumbSet(post.cover, [960, 1600])} sizes="(min-width: 1360px) 1280px, 100vw" alt="" fetchpriority="high" decoding="async" /> : <Fragment set:html={cover(seedOf(post.slug))} />}</div></div>
     <div class="art pad">
       <aside class="side">
         <div class="mono muted" style="margin-bottom:10px">{tr.post.onThisPage}</div>

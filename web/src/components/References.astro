@@ -3,6 +3,7 @@
  * The "References" box under a post. The text of the box is English on every page (the chrome of the site's mono labels);
  * what the author wrote inside a source (title, note, figure label) keeps its own language and direction.
  */
+import { thumb } from '../lib/img';
 import { formatDate } from '../i18n';
 import { cover, seedOf } from '../lib/cover';
 import { type Reference, textLang } from '../lib/references';
@@ -78,7 +79,7 @@ const num = String(index).padStart(2, '0');
               <article class={`ref-tile t-${r.type}`} id={`ref-${r.n}`} data-ref={r.key} data-type={r.type}>
                 <span class="ref-num" aria-hidden="true">{r.n}</span>
                 {r.post && (
-                  <div class="ref-cover" aria-hidden="true" set:html={r.post.cover ? `<img src="${r.post.cover}?thumb=640x0" alt="" loading="lazy" decoding="async">` : cover(seedOf(r.post.slug))}></div>
+                  <div class="ref-cover" aria-hidden="true" set:html={r.post.cover ? `<img src="${thumb(r.post.cover, 640)}" alt="" loading="lazy" decoding="async">` : cover(seedOf(r.post.slug))}></div>
                 )}
                 <span class="ref-type"><Fragment set:html={ICON[r.type]} />{LABEL[r.type]}</span>
                 <h3 class="ref-title" lang={textLang(r.title)} dir="auto">{r.title}</h3>

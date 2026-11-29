@@ -149,6 +149,7 @@ export async function getPost(
     images: record.images,
     views: record.views,
     preview,
+    ...(record.og_image ? { ogImage: imageUrl(record, record.og_image) } : {}),
   };
 }
 

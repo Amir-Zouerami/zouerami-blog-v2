@@ -40,7 +40,7 @@ export function randomToken(n = 24): string {
 }
 
 export const fileUrl = (collection: string, id: string, name: string, thumb?: string) =>
-  `/pb/api/files/${collection}/${id}/${name}${thumb ? `?thumb=${thumb}` : ''}`;
+  `/pb/api/files/${collection}/${id}/${name}${thumb && !/\.webp$/i.test(name) ? `?thumb=${thumb}` : ''}`;
 
 /** Human-readable text for a failed admin request, with the server's traceId so it can be found in the logs. */
 export function errText(e: unknown): string {
