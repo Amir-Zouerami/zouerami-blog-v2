@@ -1607,6 +1607,18 @@ html[lang='fa'] .row h3, html[lang='fa'] .tile h3 { font-weight: 700; }
 /* ───────── mermaid diagrams ───────── */
 .mermaid-block { position: relative; margin-inline: -4%; border: 1px solid var(--line2); border-radius: var(--r); background: var(--bg2); overflow: hidden; }
 .mermaid-src { margin: 0; padding: 18px 20px; font: 400 14px/1.7 var(--code); white-space: pre-wrap; color: var(--muted); direction: ltr; text-align: left; }
+/* a diagram not drawn yet already takes its final height, so nothing moves when it appears */
+@media (scripting: enabled) {
+  .mermaid-block:not([data-done]) { height: calc(clamp(280px, 52vh, 560px) + 2px); overflow: hidden; }
+  .mermaid-block:not([data-done]) .mermaid-src { display: none; }
+  /* meanwhile: the outline of a diagram, pulsing, and a line saying what is happening */
+  .mermaid-block:not([data-done])::before { content: ''; position: absolute; inset: 22% 18% 32%; background: var(--acc); -webkit-mask: var(--mm-skel) center / contain no-repeat; mask: var(--mm-skel) center / contain no-repeat; animation: mm-pulse 1.3s ease-in-out infinite; }
+  .mermaid-block:not([data-done])::after { content: 'Drawing diagram…'; position: absolute; inset-inline: 0; bottom: 14%; text-align: center; color: var(--muted); font: 500 13px var(--mono); }
+  html[lang="fa"] .mermaid-block:not([data-done])::after { content: 'در حال رسم نمودار…'; font-family: var(--sans); }
+}
+.mermaid-block { --mm-skel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='85' y='4' width='70' height='34' rx='8'/%3E%3Cpath d='M120 38v32M45 102V70h150v32'/%3E%3Crect x='10' y='102' width='70' height='34' rx='8'/%3E%3Crect x='160' y='102' width='70' height='34' rx='8'/%3E%3C/svg%3E"); }
+@keyframes mm-pulse { 0%, 100% { opacity: .22; } 50% { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { .mermaid-block:not([data-done])::before { animation: none !important; opacity: .45; } }
 .mm-view { height: clamp(280px, 52vh, 560px); direction: ltr; cursor: grab; touch-action: none; }
 .mm-view:active { cursor: grabbing; }
 .mm-view svg { display: block; width: 100%; height: 100%; }

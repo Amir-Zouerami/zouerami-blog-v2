@@ -143,7 +143,7 @@ export function initSite(): void {
     if (document.querySelector('.mermaid-block')) {
       void import('./mermaid').then((m) => {
         m.watchMermaid();
-        return m.renderMermaidIn(document);
+        m.renderMermaidWhenNear(signal);
       });
     }
   });

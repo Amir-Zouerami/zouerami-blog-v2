@@ -20,6 +20,7 @@ test.describe('writing features', () => {
 
   test('holding Ctrl over a diagram locks page scroll', async ({ page }) => {
     await page.goto('/blog/diagrams-demo');
+    await page.locator('.mermaid-block').first().scrollIntoViewIfNeeded();
     const view = page.locator('.mm-view').first();
     await view.scrollIntoViewIfNeeded();
     await expect(view.locator('svg')).toBeVisible({ timeout: 20000 });

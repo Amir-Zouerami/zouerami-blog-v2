@@ -266,6 +266,27 @@ export async function renderMermaidIn(root: ParentNode = document): Promise<void
   await Promise.all(blocks.map((b) => renderBlock(b, l, theme)));
 }
 
+/**
+ * The public pages: draw each diagram only once the reader gets near it. The layout library is large and drawing is
+ * slow on a phone, so doing every diagram as the page opens froze it for seconds.
+ */
+export function renderMermaidWhenNear(signal: AbortSignal): void {
+  if (signal.aborted) return;
+  const l = labels();
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        near.unobserve(e.target);
+        void renderBlock(e.target as HTMLElement, l, currentTheme());
+      }
+    },
+    { rootMargin: '600px 0px' },
+  );
+  for (const b of document.querySelectorAll('.mermaid-block:not([data-done])')) near.observe(b);
+  signal.addEventListener('abort', () => near.disconnect());
+}
+
 let watching = false;
 /** Re-render diagrams when the site theme flips; Esc leaves full screen. */
 export function watchMermaid(): void {
