@@ -392,7 +392,8 @@ function expandDisplayMath(md: string): { text: string; lines: number[] } {
       continue;
     }
     const m = fence ? null : /^( {0,3})\$\$(?!\$)(.+?)\$\$\s*$/.exec(line);
-    if (m) emit(`${m[1]}$$`, m[2]?.trim() ?? '', `${m[1]}$$`);
+    // the formula keeps the indent too, or it would fall out of the list item it belongs to
+    if (m) emit(`${m[1]}$$`, `${m[1]}${m[2]?.trim() ?? ''}`, `${m[1]}$$`);
     else emit(line);
   }
   return { text: out.join('\n'), lines };

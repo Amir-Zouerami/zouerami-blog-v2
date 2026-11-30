@@ -133,6 +133,17 @@ describe('highlighter start-up', { timeout: 30000 }, () => {
     expect(odd.html).toContain('<pre');
   });
 
+  it('a one-line formula inside a list item stays in the item and swallows nothing after it', async () => {
+    const { html, headings } = await renderMarkdown(
+      '3. **Addressing**: a pointer:\n   $$x = (a, b)$$\n   Then more of the item.\n\n## After the list',
+      opts,
+    );
+    expect(headings.map((h) => h.text)).toEqual(['After the list']);
+    expect(html).toContain('katex-display');
+    expect(html).not.toContain('katex-error');
+    expect(html.indexOf('Then more of the item.')).toBeLessThan(html.indexOf('</li>'));
+  });
+
   it('typesets LaTeX formulas on the server: $$ on one line is a display formula, $ is inline', async () => {
     const { html } = await renderMarkdown(
       '$$\\text{CTID} = (\\text{Block Number: 4 bytes}, \\text{Offset Number: 2 bytes})$$\n\nIs $x^2$ inline.',
