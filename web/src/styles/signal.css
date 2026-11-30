@@ -2112,23 +2112,43 @@ a.tagp-link:hover, a.tagp-link:focus-visible { color: var(--acc); border-color: 
   }
 }
 
-/* phones: a card is too small to write on its own cover, so the picture goes on top, clean, and the words under it */
+/* the tag written on a card's date line, used by the phone cards below */
+.meta-tag { display: none; }
+
+/* phones: the whole cover fades into its card, with the title on the fade, one line of summary, then date and tag */
 @media (max-width: 600px) {
+  .meta-tag { display: inline; }
+  .meta-tag::before { content: "·"; margin-inline: .6em; }
+
   .ptiles { grid-auto-rows: auto; }
-  .ptiles .ptile { grid-row: auto; padding: 0; justify-content: flex-start; gap: 0; }
-  .ptile::before { display: none; }
-  .ptile-bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 16 / 9; overflow: hidden; }
+  .ptiles .ptile { grid-row: auto; padding: 0 0 17px; justify-content: flex-start; gap: 0; }
+  .ptile::before, .ptile .card-tags, .ptile .card-langs, .card .card-tags, .card .card-langs { display: none; }
+  .ptile-bg { position: relative; inset: auto; z-index: 0; }
   .ptile-bg img, .ptile-art, .ptile-art svg { position: absolute; inset: 0; }
-  .ptile-top { display: block; padding: 12px 16px 0; }
-  .ptile .card-tags, .card-img .card-tags { display: none; }
-  .cards-all .card-img, .card-s12 .card-img { aspect-ratio: 16 / 9; }
-  .ptile-meta { display: flex; justify-content: space-between; }
-  .ptile-bottom { padding: 8px 16px 18px; }
-  .tile:has(.viz img) { padding: 0 0 18px; justify-content: flex-start; gap: 8px; min-height: 0; }
+  .ptile-bg, .card-img, .cards-all .card-img, .card-s12 .card-img, .tile .viz:has(img) { aspect-ratio: 16 / 9; overflow: hidden; -webkit-mask: linear-gradient(to bottom, #000 55%, transparent); mask: linear-gradient(to bottom, #000 55%, transparent); }
+  .card-img { background: none; }
+  .ptile-bottom { order: 1; position: relative; margin-top: -30px; padding-inline: 18px; gap: 8px; }
+  .ptile-top { order: 2; display: block; padding: 12px 18px 0; }
+  .ptile-meta { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .card, .cards-all .card { gap: 0; }
+  .card-body, .cards-all .card-body { display: flex; flex-direction: column; position: relative; margin-top: -30px; padding: 0 18px 17px; gap: 8px; }
+  .card-meta { order: 1; display: block; margin-top: 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .tile:has(.viz img) { padding: 0 0 17px; justify-content: flex-start; gap: 0; min-height: 0; }
   .tile:has(.viz img)::after, .tile .viz:has(img)::after { display: none; }
-  .tile .viz:has(img) { position: relative; inset: auto; aspect-ratio: 16 / 9; overflow: hidden; }
+  .tile .viz:has(img) { position: relative; inset: auto; }
   .tile .viz:has(img) img { position: absolute; inset: 0; }
   .tile:hover .viz:has(img) { transform: none; }
-  .tile:has(.viz img) > :not(.viz, .go) { padding-inline: 16px; }
-  .tile:has(.viz img) .top { padding-top: 6px; }
+  .tile:has(.viz img) > div:not(.viz, .top) { position: relative; z-index: 2; margin-top: -30px; padding-inline: 18px; }
+  .tile:has(.viz img) .top { order: 1; justify-content: flex-start; padding: 12px 18px 0; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .tile:has(.viz img) .top .tagp { order: 1; border: 0; padding: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; }
+  .tile:has(.viz img) .top .tagp::before { content: "·"; margin-inline: .6em; }
+  .tile:has(.viz img) .top .mono { font: inherit; }
+
+  /* one title, one line of summary, the same on every card */
+  .ptiles .ptile .ptile-bottom h3, .card .card-body h3, .tile:has(.viz img) h3 { font-family: var(--head); font-weight: 650; font-size: 21px; line-height: 1.18; letter-spacing: -.02em; text-shadow: 0 1px 12px var(--bg), 0 0 3px var(--bg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .ptiles .ptile .ptile-bottom h3[lang="fa"], .card .card-body h3[lang="fa"] { font-family: "Vazirmatn Variable", sans-serif; font-weight: 700; letter-spacing: 0; line-height: 1.5; font-size: 19px; }
+  .ptiles .ptile .ptile-bottom p, .card .card-body .card-sum, .tile:has(.viz img) p { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; max-width: none; }
+  .tile:has(.viz img) p { margin-top: 8px; }
 }

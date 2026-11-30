@@ -82,22 +82,29 @@ test('code boxes sit centred on the text column', async ({ page }) => {
   }
 });
 
-test('on a phone nothing is written over a cover picture', async ({ page }) => {
+test('on a phone the title sits on the faded foot of the cover, and nothing else covers it', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 800 });
   for (const url of ['/', '/blog', '/work', '/fa', '/fa/blog', '/fa/work']) {
     await page.goto(url);
-    const over = await page.evaluate(() =>
+    const wrong = await page.evaluate(() =>
       [...document.querySelectorAll('.ptile, .card, .tile:has(.viz img)')].flatMap((card) => {
         const pic = card.querySelector('.ptile-bg, .card-img, .viz')?.getBoundingClientRect();
-        if (!pic) return [];
+        const title = card.querySelector('h3')?.getBoundingClientRect();
+        if (!pic || !title) return [];
+        const clear = pic.top + pic.height * 0.6;
         return [...card.querySelectorAll('h3, p, .tagp, .mono, .lg')]
           .filter((el) => {
             const r = el.getBoundingClientRect();
-            return r.width > 0 && r.top < pic.bottom - 1 && r.bottom > pic.top + 1;
+            // above the fade, or beside / above the title instead of under it
+            return (
+              r.width > 0 && (r.top < clear || (!el.matches('h3') && r.top < title.bottom - 1))
+            );
           })
-          .map((el) => `${card.className}: ${el.textContent?.trim().slice(0, 30)}`);
+          .map((el) => `${card.className}: ${el.className || el.tagName}`);
       }),
     );
-    expect(over, url).toEqual([]);
+    expect(wrong, url).toEqual([]);
   }
 });
