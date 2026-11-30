@@ -1,4 +1,4 @@
-import { toCard, toWebp } from './webp';
+import { toCard, toSizes, toWebp } from './webp';
 
 /** The file fields of posts and projects, with PocketBase's append / remove forms (`images+`). */
 const PICTURES = /^\+?(cover|images)\+?$/;
@@ -8,7 +8,7 @@ const asFile = (data: Buffer, name: string, type: string) =>
 
 /**
  * Converts the pictures in a back-office upload once, before PocketBase stores them. One at a time: the web server is
- * small. A post's cover also gets its social preview card (`og_image`).
+ * small. A cover also gets smaller copies for cards (`cover_sizes`), and a post's cover its social preview (`og_image`).
  */
 export async function convertUploads(
   form: FormData,
@@ -28,7 +28,12 @@ export async function convertUploads(
       webp ? asFile(webp, `${stem}.webp`, 'image/webp') : value,
       webp ? `${stem}.webp` : value.name,
     );
-    if (collection === 'posts' && key === 'cover') {
+    if (key !== 'cover') continue;
+    const copies = await toSizes(input);
+    for (const copy of copies)
+      out.append('cover_sizes', asFile(copy.data, `${stem}-w${copy.width}.webp`, 'image/webp'));
+    if (!copies.length) out.append('cover_sizes', ''); // never leave the previous cover's copies behind
+    if (collection === 'posts') {
       const card = await toCard(input);
       if (card) out.append('og_image', asFile(card, `${stem}-card.jpg`, 'image/jpeg'));
     }

@@ -1,5 +1,5 @@
 ---
-import { thumb, thumbSet } from '../lib/img';
+import { cardImage } from '../lib/img';
 import { dirOf, formatDate, type Locale, localePath } from '../i18n';
 import { cover, seedOf } from '../lib/cover';
 import type { PostSummary } from '../lib/schemas';
@@ -18,7 +18,7 @@ const size = rank === 0 ? 'xl' : rank === 1 ? 'lg' : 'sm';
 <a class={`card card-${size} ${extra}`} href={localePath(locale, `/blog/${post.slug}`)}>
   <div class="card-img">
     {post.cover
-      ? <img src={thumb(post.cover, 960)} srcset={thumbSet(post.cover, [480, 960])} sizes="(max-width: 900px) 100vw, 40vw" alt="" loading="lazy" decoding="async" />
+      ? <img {...cardImage(post.cover, post.coverSizes)} sizes="(max-width: 900px) 100vw, 40vw" alt="" loading="lazy" decoding="async" />
       : <div class="card-art" aria-hidden="true" set:html={cover(seedOf(post.slug))}></div>}
     <span class="card-tags">{post.tags.slice(0, 2).map((t) => <span class="tagp">{t}</span>)}</span>
   </div>

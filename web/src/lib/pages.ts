@@ -49,7 +49,8 @@ export function postResolver(all: PostSummary[], locale: Locale) {
         path,
         date: p.date,
         tags: p.tags,
-        cover: p.cover,
+        // the small picture beside a cited post
+        cover: p.coverSizes?.[0]?.url ?? p.cover,
       };
     },
   };

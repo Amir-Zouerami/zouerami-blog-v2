@@ -1,5 +1,5 @@
 ---
-import { thumb, thumbSet } from '../lib/img';
+import { cardImage } from '../lib/img';
 import { cover, seedOf } from '../lib/cover';
 import { type Locale, localePath } from '../i18n';
 import type { ProjectSummary } from '../lib/schemas';
@@ -9,7 +9,7 @@ const { project, size, locale, dim = false } = Astro.props;
 ---
 <a class={`tile ${size} ${dim ? 'dim' : ''}`} href={localePath(locale, `/work/${project.slug}`)}>
   {project.cover
-    ? <div class="viz"><img src={thumb(project.cover, 960)} srcset={thumbSet(project.cover, [480, 960, 1600])} sizes="(max-width: 900px) 100vw, 60vw" alt="" loading="lazy" decoding="async" /></div>
+    ? <div class="viz"><img {...cardImage(project.cover, project.coverSizes)} sizes="(max-width: 900px) 100vw, 60vw" alt="" loading="lazy" decoding="async" /></div>
     : <div class="viz" set:html={cover(seedOf(project.slug))}></div>}
   <div class="top"><span class="tagp">{project.category}</span><span class="mono muted">{project.year}</span></div>
   <div dir="ltr" lang={project.langs[0]} style={locale === 'fa' ? 'text-align:left' : undefined}><h3>{project.name}</h3><p dir="auto">{project.blurb}</p></div>

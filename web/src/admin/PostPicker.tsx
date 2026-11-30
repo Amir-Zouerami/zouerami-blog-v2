@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cover as artSvg, seedOf } from '../lib/cover';
+import { coverSizes } from '../lib/img';
 import { fileUrl, pb, type Rec } from './api';
 import { fmtDate } from './ui';
 
@@ -25,12 +26,16 @@ export function toItem(rec: Rec): PostItem {
     title,
     date: rec.date,
     featured: !!rec.featured,
-    cover: rec.cover ? fileUrl('posts', rec.id, rec.cover, '480x0') : null,
+    // the smallest copy of the cover, when there is one
+    cover: rec.cover
+      ? (coverSizes(rec.cover_sizes ?? [], (n) => fileUrl('posts', rec.id, n))[0]?.url ??
+        fileUrl('posts', rec.id, rec.cover, '480x0'))
+      : null,
   };
 }
 
 export const POST_FIELDS =
-  'id,slug,date,cover,featured,expand.post_translations_via_post.lang,expand.post_translations_via_post.title';
+  'id,slug,date,cover,cover_sizes,featured,expand.post_translations_via_post.lang,expand.post_translations_via_post.title';
 
 /** The picture of a post: its cover, or the same generated artwork the site shows. */
 export function PostArt({ post }: { post: PostItem }) {

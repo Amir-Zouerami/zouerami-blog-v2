@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
-import { thumb, thumbSet } from '../../src/lib/img';
+import { cardImage, coverSizes, thumb, thumbSet } from '../../src/lib/img';
 import { convertUploads } from '../../src/lib/upload';
 
 /** Smooth gradient with some grain, like a photograph. */
@@ -80,6 +80,55 @@ describe('pictures uploaded in the back office', () => {
     expect((await read(w)).equals(webp)).toBe(true);
     expect(x?.name).toBe('x.png');
   }, 30_000);
+});
+
+describe('smaller copies of a cover, for cards', () => {
+  const sizesOf = async (width: number, collection: 'posts' | 'projects' = 'projects') => {
+    const form = new FormData();
+    form.append(
+      'cover',
+      file(await picture(width, 600).jpeg({ quality: 100 }).toBuffer(), 'c.jpg', 'image/jpeg'),
+    );
+    const out = await convertUploads(form, collection);
+    return Promise.all(
+      out
+        .getAll('cover_sizes')
+        .map(async (f) =>
+          typeof f === 'string' ? f : [f.name, (await sharp(await read(f)).metadata()).width],
+        ),
+    );
+  };
+  test('a cover is saved at 640, 1200 and 1600 pixels wide', async () => {
+    expect(await sizesOf(2400, 'posts')).toEqual([
+      ['c-w640.webp', 640],
+      ['c-w1200.webp', 1200],
+      ['c-w1600.webp', 1600],
+    ]);
+  }, 60_000);
+  test('nothing is enlarged: a small cover stops at its own width', async () => {
+    expect(await sizesOf(1000)).toEqual([
+      ['c-w640.webp', 640],
+      ['c-w1000.webp', 1000],
+    ]);
+  }, 60_000);
+  test('when no copies can be made, the old ones are cleared', async () => {
+    const form = new FormData();
+    form.append('cover', file('not a picture', 'x.png', 'image/png'));
+    expect((await convertUploads(form, 'posts')).getAll('cover_sizes')).toEqual(['']);
+  });
+  test('cards are offered the copies and never the full file', () => {
+    const sizes = coverSizes(
+      ['a_w1600_abcdefghij.webp', 'a_w640_abcdefghij.webp', 'junk.webp'],
+      (n) => `/f/${n}`,
+    );
+    expect(sizes.map((s) => s.width)).toEqual([640, 1600]);
+    expect(cardImage('/f/full.webp', sizes)).toEqual({
+      src: '/f/a_w1600_abcdefghij.webp',
+      srcset: '/f/a_w640_abcdefghij.webp 640w, /f/a_w1600_abcdefghij.webp 1600w',
+    });
+    expect(cardImage('/f/full.webp', [])).toEqual({ src: '/f/full.webp', srcset: undefined });
+    expect(cardImage('/f/old.jpg', undefined).src).toBe('/f/old.jpg?thumb=960x0');
+  });
 });
 
 describe('thumbnail addresses', () => {

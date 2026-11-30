@@ -1,5 +1,6 @@
 import type PocketBase from 'pocketbase';
 import { getConfig } from './config';
+import { coverSizes } from './img';
 import { getPb, toUpstream } from './pb';
 import {
   type Lang,
@@ -47,6 +48,9 @@ function summarize(
     title: tr.title,
     summary: tr.summary,
     cover: post.cover ? imageUrl(post, post.cover) : null,
+    ...(post.cover && post.cover_sizes.length
+      ? { coverSizes: coverSizes(post.cover_sizes, (n) => imageUrl(post, n)) }
+      : {}),
   };
 }
 

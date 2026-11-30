@@ -49,14 +49,7 @@ Posts and projects have one record plus one translation row per language (`en`, 
 
 JPEG, PNG and GIF uploads from the back office are converted to WebP once, in the admin proxy, before PocketBase stores
 them (`lib/upload.ts`, `lib/webp.ts`): full resolution, GIFs stay animated, SVGs are untouched, and the upload is kept
-as it is when WebP would not be smaller. A post cover also gets a 1200x630 JPEG (`og_image`) for link previews.
-Pages use WebP files directly and never ask PocketBase for thumbnails of them, because it would answer with PNG
-(`lib/img.ts`). Files added through the PocketBase dashboard are not converted.
-
-## Pictures
-
-JPEG, PNG and GIF uploads from the back office are converted to WebP once, in the admin proxy, before PocketBase stores
-them (`lib/upload.ts`, `lib/webp.ts`): full resolution, GIFs stay animated, SVGs are untouched, and the upload is kept
-as it is when WebP would not be smaller. A post cover also gets a 1200x630 JPEG (`og_image`) for link previews.
+as it is when WebP would not be smaller. A cover is also saved 640, 1200 and 1600 wide (`cover_sizes`): cards use
+those, and only the post or project page loads the full file. A post cover also gets a 1200x630 JPEG (`og_image`) for link previews.
 Pages use WebP files directly and never ask PocketBase for thumbnails of them, because it would answer with PNG
 (`lib/img.ts`). Files added through the PocketBase dashboard are not converted.

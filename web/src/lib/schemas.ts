@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Sized } from './img';
 
 export const LangSchema = z.enum(['en', 'fa']);
 export type Lang = z.infer<typeof LangSchema>;
@@ -11,6 +12,8 @@ export const PostRecordSchema = z.object({
   id: z.string(),
   slug: SlugSchema,
   cover: z.string(),
+  /** Smaller copies of the cover, for cards. */
+  cover_sizes: z.array(z.string()).default([]),
   /** JPEG social preview made from the cover at upload. */
   og_image: z.string().default(''),
   date: z.string(),
@@ -52,6 +55,8 @@ export type PostSummary = {
   title: string;
   summary: string;
   cover: string | null;
+  /** Smaller copies of the cover, when it was saved with them. */
+  coverSizes?: Sized[];
 };
 
 export type Post = PostSummary & {
@@ -75,6 +80,8 @@ export const ProjectRecordSchema = z.object({
   slug: SlugSchema,
   name: z.string(),
   cover: z.string(),
+  /** Smaller copies of the cover, for cards. */
+  cover_sizes: z.array(z.string()).default([]),
   year: z.number(),
   category: z.string(),
   stack: z.array(z.string()),
@@ -113,6 +120,8 @@ export type ProjectSummary = {
   langs: Lang[];
   /** URL of the uploaded cover, or null: then the generated artwork is drawn. */
   cover: string | null;
+  /** Smaller copies of the cover, when it was saved with them. */
+  coverSizes?: Sized[];
 };
 export type Project = ProjectSummary & {
   lang: Lang;

@@ -1,4 +1,5 @@
 import type PocketBase from 'pocketbase';
+import { coverSizes } from './img';
 import { getPb, toUpstream } from './pb';
 import { imageUrl } from './posts';
 import {
@@ -33,6 +34,9 @@ function summarize(p: ProjectRecord, trs: ProjectTranslationRecord[], prefer?: L
     linkRepo: p.link_repo,
     langs,
     cover: p.cover ? imageUrl(p, p.cover, undefined, 'projects') : null,
+    ...(p.cover && p.cover_sizes.length
+      ? { coverSizes: coverSizes(p.cover_sizes, (n) => imageUrl(p, n, undefined, 'projects')) }
+      : {}),
   };
   return { summary, tr: shown };
 }

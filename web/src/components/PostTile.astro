@@ -1,5 +1,5 @@
 ---
-import { thumb, thumbSet } from '../lib/img';
+import { cardImage } from '../lib/img';
 import { dirOf, formatDate, type Locale, localePath } from '../i18n';
 import { cover, seedOf } from '../lib/cover';
 import type { PostSummary } from '../lib/schemas';
@@ -15,7 +15,7 @@ const { post, locale, variant } = Astro.props;
 <a class={`ptile ptile-${variant}`} href={localePath(locale, `/blog/${post.slug}`)}>
   <div class="ptile-bg" aria-hidden="true">
     {post.cover
-      ? <img src={thumb(post.cover, 960)} srcset={thumbSet(post.cover, [480, 960, 1600])} sizes="(max-width: 900px) 100vw, 60vw" alt="" loading="lazy" decoding="async" />
+      ? <img {...cardImage(post.cover, post.coverSizes)} sizes="(max-width: 900px) 100vw, 60vw" alt="" loading="lazy" decoding="async" />
       : <div class="ptile-art" set:html={cover(seedOf(post.slug))}></div>}
   </div>
   <div class="ptile-top">
