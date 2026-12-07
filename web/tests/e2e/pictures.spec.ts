@@ -153,3 +153,42 @@ test('the manual shows every syntax rendered by the real renderer', async ({ pag
   await expect(page.locator('#man-diagrams .mermaid-block svg').first()).toBeVisible();
   await expect(page.locator('#man-citations pre')).toContainText('[@pg-bench]:');
 });
+
+test('task lists are small boxes and numbered lists keep their numbers', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/admin#/manual');
+  const entry = page.locator('#man-lists');
+  const marker = (selector: string) =>
+    entry
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::before').content);
+  await expect(entry.locator('input[type=checkbox]')).toHaveCount(2);
+  const box = await entry.locator('input[type=checkbox]').first().boundingBox();
+  expect(box?.width).toBeLessThan(24);
+  expect(box?.height).toBeLessThan(24);
+  expect(await marker('li.task-list-item')).toBe('none');
+  expect(await marker('ol > li')).toContain('counter(list-item)');
+  // footnotes keep a single number
+  const note = page.locator('#man-footnotes .footnotes li').first();
+  expect(await note.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+});
+
+test('a Persian caption uses the Persian font', async ({ page }) => {
+  await page.goto(`/fa/blog/${B}?token=${TOKEN}`);
+  const style = await page.locator('.prose figcaption').evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.fontFamily, css.textTransform, css.letterSpacing];
+  });
+  expect(style[0]).toMatch(/^"Vazirmatn Variable"/);
+  expect(style.slice(1)).toEqual(['none', 'normal']);
+});
+
+test('the footer line has room under the divider', async ({ page }) => {
+  await page.goto('/blog');
+  const gap = await page.locator('.foot-pitch').evaluate((el) => {
+    const footer = el.closest('footer') as HTMLElement;
+    return el.getBoundingClientRect().top - footer.getBoundingClientRect().top;
+  });
+  expect(gap).toBeGreaterThan(30);
+});

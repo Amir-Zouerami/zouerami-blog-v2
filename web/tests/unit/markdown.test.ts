@@ -162,3 +162,52 @@ describe('highlighter start-up', { timeout: 30000 }, () => {
     expect(bad.html).toContain('<');
   });
 });
+
+describe('lists numbered with Persian digits', () => {
+  const render = (md: string) => renderMarkdown(md, { lang: 'fa', resolveImage: (n) => n });
+
+  it('become real lists, also right under a line of text', async () => {
+    const { html } = await render('دو مشکل پیش میاد:\n۱. **اول** متن\n۲. دوم متن');
+    expect(html).toMatch(/<p>دو مشکل پیش میاد:<\/p>\s*<ol>/);
+    expect(html.match(/<li>/g)).toHaveLength(2);
+    expect(html).not.toContain('۱.');
+  });
+
+  it('keep their starting number, nesting, quotes and Arabic digits', async () => {
+    expect((await render('۳. سه\n۴. چهار')).html).toContain('<ol start="3">');
+    expect((await render('- مورد\n  ۱. زیرمورد')).html).toMatch(/<ul>[\s\S]*<ol>/);
+    expect((await render('> ۱. در نقل قول')).html).toMatch(/<blockquote>\s*<ol>/);
+    expect((await render('١. عربی')).html).toContain('<ol>');
+    expect((await render('۱) پرانتز')).html).toContain('<ol>');
+  });
+
+  it('leaves code and numbers inside a sentence alone', async () => {
+    expect((await render('```text\n۱. در کد\n```')).html).toContain('۱. در کد');
+    const { html } = await render('سال ۱۴۰۳. بعدش\nنسخه ۱.۲ اومد');
+    expect(html).not.toContain('<ol');
+    expect((await render('۱.۵ برابر شد')).html).toContain('۱.۵');
+  });
+});
+
+describe('a new line in the source is a new line on the page', () => {
+  const render = (md: string) => renderMarkdown(md, { resolveImage: (n) => n });
+
+  it('in paragraphs, list items and quotes', async () => {
+    expect((await render('first line\nsecond **bold**\nthird')).html).toMatch(
+      /first line<br>\s*second <strong>bold<\/strong><br>\s*third/,
+    );
+    expect((await render('- item\n  its second line')).html).toMatch(/item<br>\s*its second line/);
+    expect((await render('> one\n> two')).html).toMatch(/one<br>\s*two/);
+  });
+
+  it('but not in code, tables or between blocks', async () => {
+    expect((await render('```text\na\nb\n```')).html).not.toContain('<br');
+    expect((await render('| a |\n| - |\n| b |')).html).not.toContain('<br');
+    expect((await render('one\n\ntwo')).html).not.toContain('<br');
+  });
+
+  it('keeps the words around a citation apart', async () => {
+    const { references } = await render('first\nsecond[@a]\n\n[@a]: https://example.com "A"');
+    expect(references[0]?.cites[0]?.text).toBe('first second');
+  });
+});

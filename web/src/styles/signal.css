@@ -1046,6 +1046,40 @@ html[dir='rtl'] .marq div { animation-name: marq-rtl; }
   color: var(--acc);
   margin-inline-end: 14px;
 }
+/* numbered lists keep their numbers */
+.prose ol > li::before { content: counter(list-item) "."; }
+.prose[lang="fa"] ol > li::before { content: counter(list-item, persian) "."; }
+/* footnotes already have the list's own numbers */
+.prose .footnotes ol > li::before { content: none; }
+/* task lists: the box is the marker. The selector must outweigh the back office's text field styling */
+.prose li.task-list-item::before { content: none; }
+.prose li.task-list-item input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  margin: 0;
+  margin-inline-end: 12px;
+  /* middle, not baseline: a ticked box has content and would sit lower than an empty one */
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  border: 1.5px solid var(--line2);
+  border-radius: 5px;
+  background: transparent;
+}
+.prose li.task-list-item input[type="checkbox"]:checked { background: var(--acc); border-color: var(--acc); }
+.prose li.task-list-item input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--on-acc);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
 .prose figure {
   margin-inline: -4%;
 }
@@ -1059,6 +1093,12 @@ html[dir='rtl'] .marq div { animation-name: marq-rtl; }
   padding-top: 10px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+/* Persian has its own letters: not the Latin mono face, and no capitals or letter spacing */
+.prose[lang="fa"] figcaption {
+  font: 400 13.5px / 1.9 "Vazirmatn Variable", sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
 }
 .term {
   border: 1px solid var(--line2);
@@ -1658,7 +1698,7 @@ html { scrollbar-gutter: stable; }
 .card-sum { color: var(--muted); font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 900px) { .card-xl, .card-lg { grid-column: span 12; } .card-sm { grid-column: span 6; } }
 @media (max-width: 600px) { .card-sm { grid-column: span 12; } }
-.foot-pitch { max-width: 52ch; margin-bottom: 18px; }
+.foot-pitch { max-width: 52ch; margin-block: 40px 18px; }
 
 /* ---- Persian fixes ---- */
 html[lang='fa'] :is(.it, .year, .p-sec .n) { font-family: "Vazirmatn Variable", sans-serif; font-style: normal; }

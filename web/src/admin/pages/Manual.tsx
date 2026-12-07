@@ -34,7 +34,7 @@ const ENTRIES: Entry[] = [
   {
     id: 'lists',
     title: 'Lists, tasks and quotes',
-    text: 'Indent by the width of the marker to nest.',
+    text: 'Indent by the width of the marker to nest. Persian numbers (۱. ۲.) make a numbered list too. A new line is a new line on the page; a blank line starts a new paragraph.',
     source: lines(
       '- one',
       '- two',

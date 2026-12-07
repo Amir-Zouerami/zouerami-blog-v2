@@ -185,6 +185,28 @@ function remarkCallouts(lang: 'en' | 'fa') {
   };
 }
 
+/**
+ * A new line in the source is a new line on the page. (Standard Markdown joins the two with a space, which glued
+ * lines together that the writer had kept apart.) Runs after the references, which read the text as written.
+ */
+function remarkLineBreaks() {
+  return (tree: MdNode) => {
+    visit(tree as never, 'text', (raw: unknown, index: number | undefined, rawParent: unknown) => {
+      const node = raw as MdNode;
+      const parent = rawParent as MdNode | undefined;
+      if (!parent?.children || index === undefined || !node.value?.includes('\n')) return undefined;
+      const parts: MdNode[] = node.value
+        .split('\n')
+        .flatMap((value, i) => [
+          ...(i ? [{ type: 'break' }] : []),
+          ...(value ? [{ type: 'text', value }] : []),
+        ]);
+      parent.children.splice(index, 1, ...parts);
+      return index + parts.length;
+    });
+  };
+}
+
 const LINE_TAGS = new Set([
   'p',
   'h1',
@@ -329,6 +351,7 @@ function buildProcessor(highlighter: Highlighter) {
           remarkReferences(d.resolved, d.references)(tree as never);
         };
       })
+      .use(remarkLineBreaks)
       .use(remarkRehype) // raw HTML in the source is dropped, never passed through
       .use(function sourceLines() {
         return (tree: Root, file) => {
@@ -383,6 +406,17 @@ function engine() {
 export const warmMarkdownEngine = (): Promise<unknown> => engine();
 
 /**
+ * Markdown only knows lists numbered 1. 2. 3., so a line starting ۱. (Persian or Arabic digits) gets Latin ones for
+ * the parser; the page numbers the list in Persian again (see `.prose[lang="fa"] ol` in the styles).
+ */
+const latinListNumber = (line: string): string =>
+  line.replace(
+    /^([\s>]*)([۰-۹٠-٩]{1,9})(?=[.)](?:\s|$))/,
+    (_, lead: string, digits: string) =>
+      lead + [...digits].map((d) => d.charCodeAt(0) & 0xf).join(''),
+  );
+
+/**
  * `$$ … $$` alone on one line means a display formula (remark-math would make it inline): put the markers on
  * their own lines. `lines[i]` is the line of the original text that output line i+1 came from.
  */
@@ -409,7 +443,7 @@ function expandDisplayMath(md: string): { text: string; lines: number[] } {
     const m = fence ? null : /^( {0,3})\$\$(?!\$)(.+?)\$\$\s*$/.exec(line);
     // the formula keeps the indent too, or it would fall out of the list item it belongs to
     if (m) emit(`${m[1]}$$`, `${m[1]}${m[2]?.trim() ?? ''}`, `${m[1]}$$`);
-    else emit(line);
+    else emit(fence ? line : latinListNumber(line));
   }
   return { text: out.join('\n'), lines };
 }
