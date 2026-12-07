@@ -61,11 +61,12 @@ export async function previewMarkdown(
   signal: AbortSignal,
   lang?: 'en' | 'fa',
   collection?: 'posts' | 'projects',
+  files?: string[],
 ) {
   const r = await api<{ html: string; headings: { id: string; text: string }[] }>(
     '/api/admin/preview',
     {
-      json: { markdown, postId, lang, collection },
+      json: { markdown, postId, lang, collection, files },
       signal,
     },
   );

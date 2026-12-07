@@ -151,6 +151,8 @@ export async function getPost(
     fellBack,
     bodyMd: tr.body_md,
     images: record.images,
+    // the cover first: an upload of the same name wins over it
+    files: [record.cover, ...record.images].filter(Boolean),
     views: record.views,
     preview,
     ...(record.og_image ? { ogImage: imageUrl(record, record.og_image) } : {}),

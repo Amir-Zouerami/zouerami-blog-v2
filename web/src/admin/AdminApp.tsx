@@ -5,6 +5,8 @@ import Comments from './pages/Comments';
 import Cv from './pages/Cv';
 import Dashboard from './pages/Dashboard';
 import Layout from './pages/Layout';
+import Manual from './pages/Manual';
+import Pictures from './pages/Pictures';
 import PostEdit from './pages/PostEdit';
 import PostsList from './pages/PostsList';
 import ProjectEdit from './pages/ProjectEdit';
@@ -28,10 +30,12 @@ const NAV: [string, string][] = [
   ['/posts', 'Posts'],
   ['/layout', 'Layout'],
   ['/projects', 'Projects'],
+  ['/pictures', 'Pictures'],
   ['/cv', 'CV'],
   ['/comments', 'Comments'],
   ['/subscribers', 'Subscribers'],
   ['/users', 'Users'],
+  ['/manual', 'Manual'],
 ];
 
 export default function AdminApp() {
@@ -72,6 +76,12 @@ export default function AdminApp() {
       break;
     case 'projects':
       view = id ? <ProjectEdit key={id} id={id === 'new' ? null : id} /> : <ProjectsList />;
+      break;
+    case 'pictures':
+      view = <Pictures />;
+      break;
+    case 'manual':
+      view = <Manual />;
       break;
     case 'layout':
       view = <Layout />;

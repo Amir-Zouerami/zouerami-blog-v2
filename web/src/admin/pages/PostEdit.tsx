@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { FilePicker } from '../../ui/FilePicker';
 import { Switch } from '../../ui/Switch';
@@ -8,8 +8,10 @@ import { fromPocketBase, toPocketBase } from '../date';
 import ImageLibrary from '../ImageLibrary';
 import LangTabs, { type Lang, langDir } from '../LangTabs';
 import MarkdownEditor from '../MarkdownEditor';
+import PictureSlots, { missingPictures } from '../PictureSlots';
 import TagPicker from '../TagPicker';
 import { Confirm, Field, useSaveShortcut, useToast } from '../ui';
+import { UploadProgress, useUploads } from '../upload';
 import { useDraft } from '../useDraft';
 
 interface Tr {
@@ -65,6 +67,9 @@ export default function PostEdit({ id }: { id: string | null }) {
   const [allTags, setAllTags] = useState<string[]>([]);
   const [baseline, setBaseline] = useState<string | null>(null);
   const postId = post?.id ?? id ?? undefined;
+
+  const { upload, progress } = useUploads('posts', post?.id, images, setImages);
+  const files = useMemo(() => [cover, ...images].filter(Boolean), [cover, images]);
 
   const load = useCallback(async () => {
     if (!id) {
@@ -182,6 +187,15 @@ export default function PostEdit({ id }: { id: string | null }) {
           );
         }
       }
+      const missing = missingPictures({ en: trs.en.body_md, fa: trs.fa.body_md }, files);
+      if (
+        nextStatus === 'published' &&
+        missing.length &&
+        !confirm(
+          `No picture has been uploaded for: ${missing.join(', ')}. They will be left out of the page. Publish anyway?`,
+        )
+      )
+        return;
       setSaving(true);
       try {
         const st = nextStatus ?? status;
@@ -244,29 +258,27 @@ export default function PostEdit({ id }: { id: string | null }) {
         setSaving(false);
       }
     },
-    [saving, slug, trs, status, date, tagList, tags, token, coverFile, post, images, toast, draft],
+    [
+      saving,
+      slug,
+      trs,
+      status,
+      date,
+      tagList,
+      tags,
+      token,
+      coverFile,
+      post,
+      images,
+      files,
+      toast,
+      draft,
+    ],
   );
 
   const saveRef = useRef(save);
   saveRef.current = save;
   useSaveShortcut(() => void saveRef.current());
-
-  const upload = post
-    ? async (files: File[]): Promise<string[]> => {
-        const before = new Set(images);
-        const fd = new FormData();
-        for (const f of files) fd.append('images+', f);
-        try {
-          const rec = await pb.collection('posts').update(post.id, fd);
-          setImages(rec.images);
-          toast(`Uploaded ${files.length} image${files.length > 1 ? 's' : ''}`);
-          return (rec.images as string[]).filter((n) => !before.has(n));
-        } catch (e) {
-          toast(errText(e), 'err');
-          return [];
-        }
-      }
-    : undefined;
 
   /** The preview link only works once the token is stored, so save it right away for an existing post. */
   const generateToken = async () => {
@@ -538,8 +550,19 @@ export default function PostEdit({ id }: { id: string | null }) {
         dir={langDir(lang)}
         lang={lang}
         postId={postId}
+        files={files}
         onUpload={upload}
         uploadHint="Save the post once to enable image uploads"
+      />
+
+      <UploadProgress progress={progress} />
+
+      <PictureSlots
+        collection="posts"
+        recordId={post?.id}
+        files={files}
+        bodies={{ en: trs.en.body_md, fa: trs.fa.body_md }}
+        upload={upload}
       />
 
       <ImageLibrary

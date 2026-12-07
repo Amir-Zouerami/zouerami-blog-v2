@@ -12,6 +12,7 @@ import { getLog } from './log';
 import { Lru } from './lru';
 import { readingMinutes, renderMarkdown } from './markdown';
 import { UpstreamError } from './pb';
+import { findPicture } from './pictures';
 import { adjacent, getPost, imageUrl, listPosts } from './posts';
 import { getProject, listProjects } from './projects';
 import { postSlugs, type Reference, type ResolvedPost } from './references';
@@ -73,12 +74,15 @@ async function renderPostBody(post: Post, locale: Locale, all: PostSummary[]) {
     })
     .join('|');
   const key = createHash('sha1')
-    .update(`${post.id}\0${post.lang}\0${locale}\0${cited}\0${post.bodyMd}`)
+    .update(`${post.id}\0${post.lang}\0${locale}\0${cited}\0${post.files}\0${post.bodyMd}`)
     .digest('hex');
   const hit = postBodies.get(key);
   if (hit) return hit;
   const fresh = await renderMarkdown(post.bodyMd, {
-    resolveImage: (name) => imageUrl({ id: post.id }, name),
+    resolveImage: (name) => {
+      const file = findPicture(name, post.files);
+      return file && imageUrl({ id: post.id }, file);
+    },
     lang: post.lang,
     resolvePost: resolve,
   });
@@ -198,12 +202,15 @@ export interface ProjectPage {
 /** Highlighting code is the expensive part: done once per version of the text, as for posts. */
 async function renderProjectBody(project: Project) {
   const key = createHash('sha1')
-    .update(`project\0${project.id}\0${project.lang}\0${project.bodyMd}`)
+    .update(`project\0${project.id}\0${project.lang}\0${project.files}\0${project.bodyMd}`)
     .digest('hex');
   const hit = postBodies.get(key);
   if (hit) return hit;
   const fresh = await renderMarkdown(project.bodyMd, {
-    resolveImage: (name) => imageUrl(project, name, undefined, 'projects'),
+    resolveImage: (name) => {
+      const file = findPicture(name, project.files);
+      return file && imageUrl(project, file, undefined, 'projects');
+    },
     lang: project.lang,
   });
   postBodies.set(key, fresh);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { METRIC_ICONS } from '../../lib/metricIcons';
 import { Button } from '../../ui/Button';
 import { FilePicker } from '../../ui/FilePicker';
@@ -7,8 +7,10 @@ import { errText, fileUrl, pb, type Rec, randomToken, SLUG, slugify } from '../a
 import ImageLibrary from '../ImageLibrary';
 import LangTabs, { type Lang, langDir } from '../LangTabs';
 import MarkdownEditor from '../MarkdownEditor';
+import PictureSlots, { missingPictures } from '../PictureSlots';
 import TagPicker from '../TagPicker';
 import { Confirm, Field, useSaveShortcut, useToast } from '../ui';
+import { UploadProgress, useUploads } from '../upload';
 import { useDraft } from '../useDraft';
 
 interface Tr {
@@ -89,6 +91,9 @@ export default function ProjectEdit({ id }: { id: string | null }) {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [baseline, setBaseline] = useState<string | null>(null);
+
+  const { upload, progress } = useUploads('projects', rec?.id, images, setImages);
+  const files = useMemo(() => [cover, ...images].filter(Boolean), [cover, images]);
 
   const load = useCallback(async () => {
     if (!id) {
@@ -187,6 +192,15 @@ export default function ProjectEdit({ id }: { id: string | null }) {
     }
     if (status === 'published' && !LANGS.some((l) => trs[l].blurb.trim()))
       return toast('Write a card description before publishing, or nothing can be shown', 'err');
+    const missing = missingPictures({ en: trs.en.body_md, fa: trs.fa.body_md }, files);
+    if (
+      nextStatus === 'published' &&
+      missing.length &&
+      !confirm(
+        `No picture has been uploaded for: ${missing.join(', ')}. They will be left out of the page. Publish anyway?`,
+      )
+    )
+      return;
     setSaving(true);
     try {
       const data: Record<string, unknown> = {
@@ -256,23 +270,6 @@ export default function ProjectEdit({ id }: { id: string | null }) {
   const saveRef = useRef(save);
   saveRef.current = save;
   useSaveShortcut(() => void saveRef.current());
-
-  const upload = rec
-    ? async (files: File[]): Promise<string[]> => {
-        const before = new Set(images);
-        const fd = new FormData();
-        for (const file of files) fd.append('images+', file);
-        try {
-          const done = await pb.collection('projects').update(rec.id, fd);
-          setImages(done.images);
-          toast(`Uploaded ${files.length} image${files.length > 1 ? 's' : ''}`);
-          return (done.images as string[]).filter((n) => !before.has(n));
-        } catch (e) {
-          toast(errText(e), 'err');
-          return [];
-        }
-      }
-    : undefined;
 
   /** Changes to the stored record that apply at once (like the preview link and removing files). */
   const apply = async (patch: Record<string, unknown>, done?: string) => {
@@ -597,8 +594,19 @@ export default function ProjectEdit({ id }: { id: string | null }) {
         lang={lang}
         postId={rec?.id}
         collection="projects"
+        files={files}
         onUpload={upload}
         uploadHint="Save the project once to enable image uploads"
+      />
+
+      <UploadProgress progress={progress} />
+
+      <PictureSlots
+        collection="projects"
+        recordId={rec?.id}
+        files={files}
+        bodies={{ en: trs.en.body_md, fa: trs.fa.body_md }}
+        upload={upload}
       />
 
       <ImageLibrary

@@ -1,0 +1,155 @@
+import { expect, type Page, test } from '@playwright/test';
+import PocketBase from 'pocketbase';
+import sharp from 'sharp';
+
+const stamp = Date.now();
+const A = `e2e-pictures-a-${stamp}`;
+const B = `e2e-pictures-b-${stamp}`;
+const NAME = `gallery-shot-${stamp}`;
+const TOKEN = 'e2e-pictures-token-000000';
+let su: PocketBase;
+let a = '';
+let b = '';
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async () => {
+  su = new PocketBase(process.env.PB_TEST_URL ?? 'http://127.0.0.1:8090');
+  su.autoCancellation(false);
+  await su
+    .collection('_superusers')
+    .authWithPassword(
+      process.env.PB_SUPERUSER_EMAIL ?? '',
+      process.env.PB_SUPERUSER_PASSWORD ?? '',
+    );
+  const make = async (slug: string, en: string, fa: string) => {
+    const post = await su.collection('posts').create({
+      slug,
+      date: '2026-01-01 00:00:00',
+      status: 'draft',
+      tags: [],
+      preview_token: TOKEN,
+    });
+    for (const [lang, body_md] of [
+      ['en', en],
+      ['fa', fa],
+    ])
+      await su
+        .collection('post_translations')
+        .create({ post: post.id, lang, title: slug, summary: '', body_md });
+    return post.id;
+  };
+  a = await make(A, 'Start.\n\n', 'شروع.\n');
+  b = await make(B, '![Shared](img:shared-shot)\n', '![مشترک](img:shared-shot)\n');
+});
+test.afterAll(async () => {
+  for (const id of [a, b]) if (id) await su.collection('posts').delete(id);
+});
+
+async function signIn(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('dev-admin@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('dev-admin-password-1');
+  await page.getByRole('button', { name: /sign in|log in/i }).click();
+  await page.waitForURL((u) => !u.pathname.includes('login'));
+}
+
+const png = () =>
+  sharp({ create: { width: 600, height: 400, channels: 3, background: '#2a7' } })
+    .png()
+    .toBuffer();
+
+test('dropping a picture shows its progress and writes it where it was dropped', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(`/admin#/posts/${a}`);
+  const editor = page.locator('.cm-content');
+  await expect(editor).toContainText('Start.');
+  // hold the upload back, so the progress can be seen
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route(`**/api/admin/pb/api/collections/posts/records/${a}`, async (route) => {
+    if (route.request().method() === 'PATCH') await held;
+    await route.continue();
+  });
+  const data = await page.evaluateHandle(
+    ({ base64, name }) => {
+      const dt = new DataTransfer();
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      dt.items.add(new File([bytes], `${name}.png`, { type: 'image/png' }));
+      return dt;
+    },
+    { base64: (await png()).toString('base64'), name: NAME },
+  );
+  const box = await page.locator('.cm-line').first().boundingBox();
+  if (!box) throw new Error('no line');
+  const at = { clientX: box.x + 2, clientY: box.y + box.height / 2 };
+  await editor.dispatchEvent('drop', { dataTransfer: data, ...at });
+  const bar = page.locator('.adm-upload');
+  await expect(bar).toContainText(/Uploading|Converting/);
+  await expect(bar).toContainText(`${NAME}.png`);
+  await expect(bar.getByRole('progressbar')).toBeVisible();
+  release();
+  await expect(bar).toBeHidden();
+  await expect(editor).toContainText(/!\[\]\(img:gallery_shot_\d+_\w+\.webp\)Start\./);
+});
+
+test('the gallery finds a picture by name and gives another post its own copy', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/admin#/pictures');
+  await page.getByLabel('Search pictures').fill(`gallery shot ${stamp}`);
+  await expect(page.locator('.gal-grid figure')).toHaveCount(1);
+  await expect(page.locator('.gal-grid figure')).toContainText(A);
+
+  await page.goto(`/admin#/posts/${b}`);
+  await expect(page.locator('.cm-content')).toContainText('shared-shot');
+  const slot = page.locator('[data-slot="shared-shot"]');
+  await expect(slot).toContainText('No picture yet');
+  await expect(page.locator('.adm-pane.preview .img-missing')).toContainText('shared-shot');
+
+  // one choice fills the name for both languages
+  await slot.getByRole('button', { name: 'Gallery' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Search pictures').fill(NAME);
+  await dialog.getByRole('button', { name: 'Use this' }).click();
+  await expect(slot).not.toContainText('No picture yet');
+  await expect(page.locator('.adm-pane.preview img')).toHaveAttribute(
+    'src',
+    new RegExp(`/${b}/shared_shot_\\w+\\.webp$`),
+  );
+  expect((await su.collection('posts').getOne(b)).images).toHaveLength(1);
+  expect((await su.collection('posts').getOne(a)).images).toHaveLength(1);
+
+  for (const prefix of ['', '/fa']) {
+    await page.goto(`${prefix}/blog/${B}?token=${TOKEN}`);
+    const img = page.locator('.prose figure img');
+    await expect(img).toHaveAttribute('src', /shared_shot_\w+\.webp$/);
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(600);
+  }
+
+  // the toolbar's gallery writes the picture into the text
+  await page.goto(`/admin#/posts/${a}`);
+  await page.getByRole('button', { name: 'Gallery', exact: true }).first().click();
+  await page.getByRole('dialog').getByLabel('Search pictures').fill(NAME);
+  const before = (await su.collection('posts').getOne(a)).images.length;
+  await page.getByRole('dialog').locator('figure', { hasText: A }).getByRole('button').click();
+  await expect(page.locator('.cm-content')).toContainText('img:gallery_shot');
+  // its own picture is linked, not copied again
+  expect((await su.collection('posts').getOne(a)).images).toHaveLength(before);
+});
+
+test('the manual shows every syntax rendered by the real renderer', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/admin#/manual');
+  await expect(page.getByRole('heading', { name: 'Manual' })).toBeVisible();
+  await expect(page.locator('#man-callouts .callout-tip')).toBeVisible();
+  await expect(page.locator('#man-citations a.ref-cite')).toHaveCount(3);
+  await expect(page.locator('#man-math .katex').first()).toBeVisible();
+  await expect(page.locator('#man-diagrams .mermaid-block svg').first()).toBeVisible();
+  await expect(page.locator('#man-citations pre')).toContainText('[@pg-bench]:');
+});

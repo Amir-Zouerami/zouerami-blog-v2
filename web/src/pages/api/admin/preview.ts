@@ -3,6 +3,7 @@ import { ok, readJson } from '../../../lib/api';
 import { adminOnly } from '../../../lib/auth/guards';
 import { renderMarkdown } from '../../../lib/markdown';
 import { postResolver } from '../../../lib/pages';
+import { findPicture } from '../../../lib/pictures';
 import { imageUrl, listPosts } from '../../../lib/posts';
 import { postSlugs } from '../../../lib/references';
 
@@ -12,6 +13,11 @@ const Body = z.object({
   lang: z.enum(['en', 'fa']).optional(),
   /** whose uploaded files `img:` points to */
   collection: z.enum(['posts', 'projects']).optional(),
+  /** the record's stored pictures, so short names resolve as on the page */
+  files: z
+    .array(z.string().regex(/^[\w.-]+$/))
+    .max(200)
+    .optional(),
   postId: z
     .string()
     .regex(/^[a-z0-9]{15}$/)
@@ -29,10 +35,12 @@ export const POST = adminOnly(async ({ request }) => {
     : undefined;
   const { html, headings, references } = await renderMarkdown(body.data.markdown, {
     lang: body.data.lang,
-    resolveImage: (name) =>
-      body.data.postId
-        ? imageUrl({ id: body.data.postId }, name, undefined, body.data.collection)
-        : name,
+    resolveImage: (name) => {
+      const file = findPicture(name, body.data.files ?? []);
+      const id = body.data.postId;
+      return file && id ? imageUrl({ id }, file, undefined, body.data.collection) : null;
+    },
+    showMissing: true,
     resolvePost: resolver,
     sourceLines: true,
   });

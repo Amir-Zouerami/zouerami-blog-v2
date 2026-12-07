@@ -53,3 +53,8 @@ as it is when WebP would not be smaller. A cover is also saved 640, 1200 and 160
 those, and only the post or project page loads the full file. A post cover also gets a 1200x630 JPEG (`og_image`) for link previews.
 Pages use WebP files directly and never ask PocketBase for thumbnails of them, because it would answer with PNG
 (`lib/img.ts`). Files added through the PocketBase dashboard are not converted.
+
+In the text, `img:` takes a stored file name or a short name (`img:musk-tweet`), matched to the upload of that name
+(`lib/pictures.ts`). Both languages of a post share its files, so one upload serves both; a name with no picture is
+left out of the page and marked in the editor preview. Choosing another article's picture from the gallery copies it
+into the current one, so no article depends on another's files.

@@ -66,6 +66,8 @@ export type Post = PostSummary & {
   fellBack: boolean;
   bodyMd: string;
   images: string[];
+  /** Every stored picture `img:` may name: the cover and the uploads. */
+  files: string[];
   views: number;
   /** Id of the post record (file URLs, counters). */
   id: string;
@@ -82,6 +84,7 @@ export const ProjectRecordSchema = z.object({
   cover: z.string(),
   /** Smaller copies of the cover, for cards. */
   cover_sizes: z.array(z.string()).default([]),
+  images: z.array(z.string()).default([]),
   year: z.number(),
   category: z.string(),
   stack: z.array(z.string()),
@@ -126,6 +129,8 @@ export type ProjectSummary = {
 export type Project = ProjectSummary & {
   lang: Lang;
   bodyMd: string;
+  /** Every stored picture `img:` may name: the cover and the uploads. */
+  files: string[];
   /** Id of the project record (file URLs). */
   id: string;
   /** True when served through a draft preview token. */

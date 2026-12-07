@@ -13,8 +13,10 @@ import {
 import { basicSetup, EditorView } from 'codemirror';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { icons, type MenuEntry, showMenu } from '../lib/context-menu';
-import { previewMarkdown } from './api';
+import { errText, previewMarkdown } from './api';
+import { GalleryDialog, type Picture, pictureFile } from './Gallery';
 import { collectAnchors, lineForTop, topForLine } from './scrollSync';
+import { useToast } from './ui';
 
 interface Props {
   value: string;
@@ -28,6 +30,8 @@ interface Props {
   /** Uploads files and returns the stored filenames (undefined = uploads unavailable). */
   onUpload?: (files: File[]) => Promise<string[]>;
   uploadHint?: string;
+  /** The record's stored pictures: the preview resolves `img:` names against them. */
+  files?: string[];
 }
 
 /** Lines of fenced code (fences included) are always left-to-right, even in a right-to-left post. */
@@ -223,11 +227,17 @@ export default function MarkdownEditor({
   collection,
   onUpload,
   uploadHint,
+  files,
 }: Props) {
+  const toast = useToast();
+  const [gallery, setGallery] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  /** Where each running upload will be written, kept in place while you go on typing. */
+  const places = useRef(new Set<{ pos: number }>());
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const latest = useRef({ onChange, onUpload });
-  latest.current = { onChange, onUpload };
+  const latest = useRef({ onChange, onUpload, uploadHint });
+  latest.current = { onChange, onUpload, uploadHint };
   /** Rebuilt every render; the editor's key handler (created once) calls it. */
   const shortcut = useRef<(e: KeyboardEvent) => boolean>(() => false);
   const [html, setHtml] = useState('');
@@ -378,11 +388,37 @@ export default function MarkdownEditor({
     v.focus();
   };
 
-  const uploadAndInsert = async (files: File[]) => {
+  const uploadAndInsert = async (picked: File[], at?: number) => {
     const fn = latest.current.onUpload;
-    if (!fn || !files.length) return;
-    const names = await fn(files);
-    insertAtCursor(names.map((n) => `![](img:${n})`).join('\n\n'));
+    const v = view.current;
+    if (!fn || !v || !picked.length) return;
+    const place = { pos: at ?? v.state.selection.main.from };
+    places.current.add(place);
+    const names = await fn(picked);
+    places.current.delete(place);
+    if (!names.length) return;
+    if (view.current !== v || !v.dom.isConnected) {
+      // the language was switched meanwhile: this text is no longer on screen
+      toast('Uploaded but not inserted: you left that text. It is listed under Images.', 'err');
+      return;
+    }
+    const text = names.map((n) => `![](img:${n})`).join('\n\n');
+    v.dispatch({
+      changes: { from: place.pos, insert: text },
+      selection: { anchor: place.pos + text.length },
+    });
+    v.focus();
+  };
+
+  /** A picture from the gallery: this post's own is linked; another's is copied here first. */
+  const usePicture = async (picture: Picture) => {
+    setGallery(false);
+    if (picture.recordId === postId) return insertAtCursor(`![](img:${picture.file})`);
+    try {
+      await uploadAndInsert([await pictureFile(picture)]);
+    } catch (e) {
+      toast(errText(e), 'err');
+    }
   };
 
   useEffect(() => {
@@ -400,6 +436,7 @@ export default function MarkdownEditor({
         dirComp.current.of(direction(dir, lang)),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) {
+            for (const place of places.current) place.pos = u.changes.mapPos(place.pos, 1);
             const text = u.state.doc.toString();
             emitted.current = text;
             latest.current.onChange(text);
@@ -443,13 +480,30 @@ export default function MarkdownEditor({
               void uploadAndInsert(files);
               return true;
             },
-            drop(e) {
+            dragover(e) {
+              if (latest.current.onUpload && e.dataTransfer?.types.includes('Files'))
+                setDragging(true);
+              return false;
+            },
+            dragleave(e, v) {
+              if (!v.dom.contains(e.relatedTarget as Node | null)) setDragging(false);
+              return false;
+            },
+            drop(e, v) {
+              setDragging(false);
               const files = [...(e.dataTransfer?.files ?? [])].filter((f) =>
                 f.type.startsWith('image/'),
               );
               if (!files.length) return false;
               e.preventDefault();
-              void uploadAndInsert(files);
+              if (!latest.current.onUpload) {
+                toast(latest.current.uploadHint ?? 'Save the post first', 'err');
+                return true;
+              }
+              void uploadAndInsert(
+                files,
+                v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? undefined,
+              );
               return true;
             },
           }),
@@ -483,7 +537,8 @@ export default function MarkdownEditor({
       // counted with the preview (debounced), not on every keystroke
       setWords(value.trim() ? value.trim().split(/\s+/).length : 0);
       if (!previewOn) return; // nothing to show (a phone writing): rendered when the preview is opened
-      previewMarkdown(value, postId, ctl.signal, lang === 'fa' ? 'fa' : 'en', collection)
+      const shown = lang === 'fa' ? 'fa' : 'en';
+      previewMarkdown(value, postId, ctl.signal, shown, collection, files)
         .then((r) => {
           setHtml(r.html);
           setPreviewErr(false);
@@ -496,7 +551,7 @@ export default function MarkdownEditor({
       clearTimeout(t);
       ctl.abort();
     };
-  }, [value, postId, lang, previewOn, collection]);
+  }, [value, postId, lang, previewOn, collection, files]);
 
   // diagrams render in the browser, exactly as on the public site: once the new HTML is really in the page
   useEffect(() => {
@@ -878,6 +933,13 @@ export default function MarkdownEditor({
         disabled: !onUpload,
         onSelect: () => pickFiles(),
       },
+      {
+        id: 'gallery',
+        label: 'From the gallery…',
+        icon: icons.image,
+        disabled: !onUpload,
+        onSelect: () => setGallery(true),
+      },
     ];
   };
 
@@ -892,7 +954,7 @@ export default function MarkdownEditor({
 
   return (
     <div
-      className={`adm-editor${zen ? ' zen' : ''}`}
+      className={`adm-editor${zen ? ' zen' : ''}${dragging ? ' dragging' : ''}`}
       style={{ '--ed-size': `${fontSize}px` } as React.CSSProperties}
     >
       <div className="adm-toolbar" role="toolbar" aria-label="Formatting">
@@ -984,6 +1046,24 @@ export default function MarkdownEditor({
         >
           Image
         </button>
+        <button
+          type="button"
+          title={onUpload ? 'Use a picture uploaded before' : (uploadHint ?? 'Save the post first')}
+          disabled={!onUpload}
+          onClick={() => setGallery(true)}
+        >
+          Gallery
+        </button>
+        <a
+          className="adm-help"
+          href="#/manual"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Manual: all syntax and shortcuts (opens in a new tab)"
+          aria-label="Manual"
+        >
+          ?
+        </a>
         <span className="grow" />
         <span className="mono muted adm-words">{words} words</span>
         <span className="adm-fs">
@@ -1069,6 +1149,13 @@ export default function MarkdownEditor({
           />
         </div>
       </div>
+      {gallery && (
+        <GalleryDialog
+          title="Choose a picture"
+          onPick={(picture) => void usePicture(picture)}
+          onClose={() => setGallery(false)}
+        />
+      )}
     </div>
   );
 }

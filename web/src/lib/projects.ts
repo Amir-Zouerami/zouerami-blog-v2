@@ -108,5 +108,6 @@ export async function getProject(
   const tr = trs.find((t) => t.lang === lang);
   const s = summarize(rec, trs, lang);
   if (!tr || !s) return null;
-  return { ...s.summary, lang, bodyMd: tr.body_md, id: rec.id, preview };
+  const files = [rec.cover, ...rec.images].filter(Boolean);
+  return { ...s.summary, lang, bodyMd: tr.body_md, files, id: rec.id, preview };
 }

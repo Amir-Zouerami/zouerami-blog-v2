@@ -14,6 +14,7 @@ import { bundledLanguages, createHighlighter, type Highlighter } from 'shiki';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { faDigits } from '../i18n/format';
+import { CALLOUTS, type Callout } from './markdown-callouts';
 import { postSlugs, type Reference, type ResolvedPost, remarkReferences } from './references';
 
 export interface Heading {
@@ -26,9 +27,8 @@ export interface Rendered {
   /** The sources cited with `[@key]`, numbered in order of first citation (see lib/references.ts). */
   references: Reference[];
 }
-/** Callout boxes: `:::tip` … `:::` (optional custom title: `:::warning[Careful]`). */
-export const CALLOUTS = ['info', 'note', 'tip', 'success', 'warning', 'danger'] as const;
-type Callout = (typeof CALLOUTS)[number];
+export { CALLOUTS };
+
 const CALLOUT_TITLES: Record<'en' | 'fa', Record<Callout, string>> = {
   en: {
     info: 'Info',
@@ -52,8 +52,10 @@ const ANCHOR_LABEL = { en: 'Link to this section', fa: 'پیوند به این �
 export interface RenderOptions {
   /** Language of the post: default callout titles and link labels. */
   lang?: 'en' | 'fa';
-  /** Maps the filename in `![](img:<filename>)` to a browser URL. */
-  resolveImage: (filename: string) => string;
+  /** Maps the name in `![](img:<name>)` to a browser URL; null when no such picture has been uploaded. */
+  resolveImage: (name: string) => string | null;
+  /** The editor preview: a picture that is not there yet is announced instead of left out. */
+  showMissing?: boolean;
   /** Digits used for the `/01` heading numbers; Persian posts get Persian numerals. */
   numerals?: 'latin' | 'fa';
   /** Marks blocks with `data-line` (their line in the source) so the editor preview can scroll in step with the text. */
@@ -236,7 +238,20 @@ function rehypeSignal(options: RenderOptions, headings: Heading[]) {
         );
       } else if (node.tagName === 'img') {
         const src = String(node.properties?.src ?? '');
-        if (src.startsWith('img:')) node.properties.src = options.resolveImage(src.slice(4));
+        if (src.startsWith('img:')) {
+          const url = options.resolveImage(src.slice(4));
+          if (url === null && parent && index !== undefined) {
+            if (options.showMissing) {
+              parent.children[index] = h('span', { className: ['img-missing'] }, [
+                { type: 'text', value: `Missing picture: ${src.slice(4)}` },
+              ]);
+              return 'skip';
+            }
+            parent.children.splice(index, 1);
+            return index;
+          }
+          node.properties.src = url ?? '';
+        }
         node.properties.loading = 'lazy';
         node.properties.decoding = 'async';
         const alt = String(node.properties?.alt ?? '');
