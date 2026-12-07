@@ -3,7 +3,7 @@ import { cardImage } from '../lib/img';
 import { dirOf, formatDate, type Locale, localePath } from '../i18n';
 import { cover, seedOf } from '../lib/cover';
 import type { PostSummary } from '../lib/schemas';
-import type { TileVariant } from '../lib/tiles';
+import { cutTitle, TITLE_MAX, type TileVariant } from '../lib/tiles';
 
 interface Props {
   post: PostSummary;
@@ -11,6 +11,7 @@ interface Props {
   variant: TileVariant;
 }
 const { post, locale, variant } = Astro.props;
+const title = cutTitle(post.title, TITLE_MAX[variant]);
 ---
 <a class={`ptile ptile-${variant}`} href={localePath(locale, `/blog/${post.slug}`)}>
   <div class="ptile-bg" aria-hidden="true">
@@ -19,11 +20,15 @@ const { post, locale, variant } = Astro.props;
       : <div class="ptile-art" set:html={cover(seedOf(post.slug))}></div>}
   </div>
   <div class="ptile-top">
-    <span class="card-tags">{post.tags.slice(0, 2).map((t) => <span class="tagp">{t}</span>)}</span>
-    <span class="ptile-meta mono muted"><bdi dir={locale === 'fa' ? 'rtl' : 'ltr'}>{formatDate(post.date, locale)}</bdi>{post.tags[0] && <span class="meta-tag">{post.tags[0]}</span>}<span class="card-langs" dir="ltr">{(['en', 'fa'] as const).map((l) => <span class={`lg ${post.langs.includes(l) ? '' : 'off'}`} title={post.langs.includes(l) ? undefined : (locale === 'fa' ? 'هنوز به این زبان نوشته نشده' : 'Not written in this language yet')}>{l.toUpperCase()}</span>)}</span></span>
+    <span class="ptile-meta mono muted"><bdi dir={locale === 'fa' ? 'rtl' : 'ltr'}>{formatDate(post.date, locale)}</bdi><span class="card-langs" dir="ltr">{(['en', 'fa'] as const).map((l) => <span class={`lg ${post.langs.includes(l) ? '' : 'off'}`} title={post.langs.includes(l) ? undefined : (locale === 'fa' ? 'هنوز به این زبان نوشته نشده' : 'Not written in this language yet')}>{l.toUpperCase()}</span>)}</span></span>
   </div>
   <div class="ptile-bottom">
-    <h3 dir={dirOf(post.titleLang)} lang={post.titleLang}>{post.title}</h3>
+    <h3 dir={dirOf(post.titleLang)} lang={post.titleLang} title={title === post.title ? undefined : post.title}>{title}</h3>
     {post.summary && <p dir={dirOf(post.titleLang)} lang={post.titleLang}>{post.summary}</p>}
   </div>
 </a>
+
+<script>
+  import { watchTileInk } from '../lib/tile-ink';
+  watchTileInk();
+</script>
