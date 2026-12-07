@@ -192,3 +192,92 @@ test('the footer line has room under the divider', async ({ page }) => {
   });
   expect(gap).toBeGreaterThan(30);
 });
+
+test.describe('projects get the same treatment as posts', () => {
+  const slug = `e2e-pictures-project-${stamp}`;
+  let id = '';
+  const body = (lead: string) =>
+    [
+      `${lead}:`,
+      '۱. یک',
+      '۲. دو',
+      '',
+      'line one',
+      'line two',
+      '',
+      '- [x] done',
+      '',
+      '![عنوان](img:project-shot)',
+      '',
+      '![hidden](img:not-uploaded)',
+    ].join('\n');
+
+  test.beforeAll(async () => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries({
+      slug,
+      name: 'A project with a rather long name that has to wrap onto a second line',
+      year: '2026',
+      category: 'Tool',
+      stack: '[]',
+      sort: '9999',
+      status: 'draft',
+      preview_token: TOKEN,
+    }))
+      form.append(k, v);
+    form.append(
+      'images',
+      new File([new Uint8Array(await png())], 'project-shot.png', { type: 'image/png' }),
+    );
+    id = (await su.collection('projects').create(form)).id;
+    for (const lang of ['en', 'fa'])
+      await su.collection('project_translations').create({
+        project: id,
+        lang,
+        blurb: 'blurb',
+        metric_label: '',
+        body_md: body(lang === 'fa' ? 'دو مورد' : 'Two things'),
+      });
+  });
+  test.afterAll(async () => {
+    if (id) await su.collection('projects').delete(id);
+  });
+
+  test('the page: lists, line breaks, tasks, shared picture names, Persian caption', async ({
+    page,
+  }) => {
+    await page.goto(`/fa/work/${slug}?token=${TOKEN}`);
+    const prose = page.locator('.prose');
+    await expect(prose.locator('ol > li')).toHaveCount(2);
+    await expect(prose.locator('br')).toHaveCount(1);
+    await expect(prose.locator('li.task-list-item input')).toHaveCount(1);
+    await expect(prose.locator('figure img')).toHaveAttribute('src', /project_shot_\w+\.png$/);
+    await expect(prose).not.toContainText('hidden');
+    await expect(prose.locator('figcaption')).toHaveCSS('font-family', /^"Vazirmatn Variable"/);
+  });
+
+  test('the editor: gallery, manual and the list of pictures', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/admin#/projects/${id}`);
+    await expect(
+      page.getByRole('toolbar').getByRole('button', { name: 'Gallery', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Manual' }).last()).toBeVisible();
+    await expect(page.locator('[data-slot="not-uploaded"]')).toContainText('No picture yet');
+    await expect(page.locator('[data-slot="project-shot"] img')).toBeVisible();
+  });
+
+  test('titles take about half the page, in both languages', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    for (const path of [
+      `/work/${slug}?token=${TOKEN}`,
+      `/blog/hello-bilingual`,
+      `/fa/blog/hello-bilingual`,
+    ]) {
+      await page.goto(path);
+      const box = await page.locator('.post-head h1').boundingBox();
+      expect(box?.width, path).toBeLessThanOrEqual(1400 * 0.56);
+      expect(box?.width, path).toBeGreaterThan(1400 * 0.4);
+    }
+  });
+});

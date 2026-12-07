@@ -774,12 +774,12 @@ html[dir='rtl'] .marq div { animation-name: marq-rtl; }
 .post-head h1 {
   font: var(--hw) clamp(36px, 6.2vw, 104px) / 1 var(--head);
   letter-spacing: var(--hls);
-  max-width: 18ch;
+  /* about half the page in either language (a width in `ch` differs from font to font); all of a narrow screen */
+  max-width: max(55vw, 540px);
 }
 .post-head h1[dir="rtl"] {
   font-size: clamp(30px, 4.6vw, 54px);
   line-height: 1.4;
-  max-width: 24ch;
 }
 .meta-grid {
   display: grid;
@@ -1802,7 +1802,6 @@ html[lang='fa'] .pg { font-family: "Vazirmatn Variable", sans-serif; }
 [dir='rtl'] .pg[rel='prev'], [dir='rtl'] .pg[rel='next'] { direction: rtl; }
 /* Persian content under an English page: heading and its block sit on the right */
 .post-head:has(h1[dir='rtl']) { direction: rtl; }
-.post-head h1[dir='rtl'] { max-width: none; }
 .post-head:has(h1[dir='rtl']) .meta-grid { direction: ltr; }
 button.pg { background: none; font: inherit; cursor: pointer; } button.pg:disabled { opacity: .35; cursor: not-allowed; }
 
