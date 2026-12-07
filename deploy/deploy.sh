@@ -43,6 +43,8 @@ done
 setenv WEB_IMAGE "$WEB_IMAGE"
 setenv POCKETBASE_IMAGE "$POCKETBASE_IMAGE"
 [ -n "${CADDY_IMAGE:-}" ] && setenv CADDY_IMAGE "$CADDY_IMAGE"
+# nginx builds its config from the template only when it starts, so a changed file has to recreate the container
+setenv NGINX_CONFIG_HASH "$(cat nginx/*.conf | sha256sum | cut -c1-16)"
 
 $COMPOSE up -d --remove-orphans
 
@@ -57,7 +59,7 @@ healthy() {
   return 1
 }
 
-# nginx config is a bind mount: recreate is not triggered by file changes, so reload it explicitly
+# reload as well: picks up renewed certificates
 $COMPOSE exec -T nginx nginx -s reload 2>/dev/null || true
 
 if healthy; then
